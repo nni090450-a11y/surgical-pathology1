@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Surgical Pathology Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #181c27;
+    --card2: #1e2333;
+    --border: #2a2f45;
+    --text: #e8eaf0;
+    --muted: #7a8099;
+    --accent: #4f8ef7;
+    --green: #22c97a;
+    --red: #f05c6e;
+    --yellow: #f5c842;
+    --bubble-size: 32px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  h1 span { color: var(--accent); }
+
+  /* SESSION SELECTOR */
+  .session-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 18px;
+    width: 100%;
+    max-width: 660px;
+    justify-content: space-between;
+  }
+  .session-label {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--accent);
+    flex: 1;
+    text-align: center;
+  }
+  .sess-btn {
+    background: var(--border);
+    color: var(--text);
+    border: none;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .sess-btn:hover { background: var(--accent); color: #fff; }
+  .sess-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* PROGRESS */
+  .progress-wrap {
+    width: 100%;
+    max-width: 660px;
+    margin-bottom: 10px;
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .progress-bar-bg {
+    background: var(--border);
+    border-radius: 99px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #7c5ef7);
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* BUBBLES */
+  .bubbles-wrap {
+    width: 100%;
+    max-width: 660px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .bubble {
+    width: var(--bubble-size);
+    height: var(--bubble-size);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    border: 2px solid transparent;
+    background: #23283a;
+    color: var(--muted);
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .bubble:hover { border-color: var(--accent); color: var(--text); }
+  .bubble.correct { background: var(--green); color: #fff; border-color: var(--green); }
+  .bubble.wrong { background: var(--red); color: #fff; border-color: var(--red); }
+  .bubble.active { border-color: #fff !important; box-shadow: 0 0 0 3px rgba(79,142,247,0.35); }
+
+  /* CARD */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px 28px 22px;
+    width: 100%;
+    max-width: 660px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.35);
+  }
+  .q-meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .q-text {
+    font-size: 1.02rem;
+    font-weight: 500;
+    line-height: 1.55;
+    margin-bottom: 22px;
+    color: var(--text);
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    background: var(--card2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 16px;
+    cursor: pointer;
+    font-size: 0.92rem;
+    transition: border-color 0.15s, background 0.15s;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.4;
+  }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: #232840; }
+  .opt-letter {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.82rem;
+    background: var(--border);
+    color: var(--muted);
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  .option.correct { border-color: var(--green); background: rgba(34,201,122,0.10); }
+  .option.correct .opt-letter { background: var(--green); color: #fff; }
+  .option.wrong { border-color: var(--red); background: rgba(240,92,110,0.10); }
+  .option.wrong .opt-letter { background: var(--red); color: #fff; }
+  .option.disabled { cursor: default; }
+  .feedback {
+    margin-top: 14px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 10px 14px;
+    border-radius: 10px;
+    display: none;
+  }
+  .feedback.correct { background: rgba(34,201,122,0.12); color: var(--green); display: block; }
+  .feedback.wrong { background: rgba(240,92,110,0.12); color: var(--red); display: block; }
+
+  /* NAV BUTTONS */
+  .nav-row {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    max-width: 660px;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 13px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+  .nav-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nav-btn.primary:hover { background: #3a7ee8; border-color: #3a7ee8; }
+
+  /* SCORE SCREEN */
+  .score-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 660px;
+  }
+  .score-screen.active { display: flex; }
+  .score-circle-wrap { position: relative; margin: 10px 0 24px; }
+  .score-circle-wrap svg { transform: rotate(-90deg); }
+  .score-circle-bg { fill: none; stroke: var(--border); stroke-width: 10; }
+  .score-circle-fill {
+    fill: none;
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s cubic-bezier(.4,0,.2,1);
+  }
+  .score-num {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .score-pct {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .score-label { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .score-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+  }
+  .stat-val.green { color: var(--green); }
+  .stat-val.red { color: var(--red); }
+  .stat-val.yellow { color: var(--yellow); }
+  .stat-lbl { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .score-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+  .score-subtitle { color: var(--muted); font-size: 0.88rem; margin-bottom: 20px; text-align: center; }
+
+  /* SESSION SCORES PANEL */
+  .all-scores {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+  .all-scores h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 12px;
+  }
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+  }
+  .score-row:last-child { border-bottom: none; }
+  .score-row-label { color: var(--muted); }
+  .score-row-val { font-family: 'Syne', sans-serif; font-weight: 700; }
+
+  @media (max-width: 480px) {
+    .card { padding: 20px 16px 16px; }
+    .bubble { width: 28px; height: 28px; font-size: 0.65rem; }
+    .score-stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Surgical <span>Pathology</span> Quiz</h1>
+
+<div class="session-bar">
+  <button class="sess-btn" id="prevSessBtn" onclick="changeSession(-1)">← Prev</button>
+  <div class="session-label" id="sessionLabel">Session 1 of 3</div>
+  <button class="sess-btn" id="nextSessBtn" onclick="changeSession(1)">Next →</button>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-info">
+    <span id="progressText">Question 1 of 30</span>
+    <span id="progressPct">0%</span>
+  </div>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+</div>
+
+<div class="bubbles-wrap" id="bubblesWrap"></div>
+
+<!-- QUIZ CARD -->
+<div class="card" id="quizCard">
+  <div class="q-meta" id="qMeta">Q1 · Inflammation</div>
+  <div class="q-text" id="qText"></div>
+  <div class="options" id="optionsWrap"></div>
+  <div class="feedback" id="feedback"></div>
+</div>
+
+<div class="nav-row">
+  <button class="nav-btn" id="prevBtn" onclick="navigate(-1)">← Previous</button>
+  <button class="nav-btn primary" id="nextBtn" onclick="navigate(1)">Next →</button>
+</div>
+
+<!-- SCORE SCREEN -->
+<div class="score-screen" id="scoreScreen">
+  <div class="score-title" id="scoreTitle">Session 1 Complete!</div>
+  <div class="score-subtitle" id="scoreSubtitle">Here's how you did on this session</div>
+  <div class="score-circle-wrap">
+    <svg width="160" height="160" viewBox="0 0 160 160">
+      <circle class="score-circle-bg" cx="80" cy="80" r="70"/>
+      <circle class="score-circle-fill" id="scoreCircle" cx="80" cy="80" r="70"
+        stroke-dasharray="439.82"
+        stroke-dashoffset="439.82"/>
+    </svg>
+    <div class="score-num">
+      <div class="score-pct" id="scorePct">0%</div>
+      <div class="score-label">Score</div>
+    </div>
+  </div>
+  <div class="score-stats">
+    <div class="stat-card"><div class="stat-val green" id="statCorrect">0</div><div class="stat-lbl">Correct</div></div>
+    <div class="stat-card"><div class="stat-val red" id="statWrong">0</div><div class="stat-lbl">Wrong</div></div>
+    <div class="stat-card"><div class="stat-val yellow" id="statSkipped">0</div><div class="stat-lbl">Skipped</div></div>
+  </div>
+  <div class="all-scores" id="allScoresPanel">
+    <h3>All Sessions</h3>
+    <div id="allScoresRows"></div>
+  </div>
+  <div class="nav-row" style="margin-bottom:0">
+    <button class="nav-btn" onclick="restartSession()">↺ Restart Session</button>
+    <button class="nav-btn primary" id="nextSessScoreBtn" onclick="goNextSessionFromScore()">Next Session →</button>
+  </div>
+</div>
+
+<script>
+// ─── QUESTION DATA ───────────────────────────────────────────────────────────
+const ALL_QUESTIONS = [
+// SESSION 1 (Q1–30)
+{q:"What is general surgical pathology?",opts:["Infections occurring 30 days after surgery","Manifestations and diagnosis of disease","Invasion and multiplication of microorganisms","A common bacterial skin infection"],ans:1,topic:"General Pathology"},
+{q:"What are the 4 classic signs of inflammation?",opts:["Abdominal pain, vomiting, nausea, diarrhea","Pain, redness, swelling, heat","Pain, headache, fever, muscle spasms","Pain, redness, warm, and swelling"],ans:1,topic:"Inflammation"},
+{q:"What is acute inflammation?",opts:["Development of disease over a long time","Invasion and multiplication of microorganisms","A common bacterial skin infection","A vital part of the immune system's response to injury and infection"],ans:3,topic:"Inflammation"},
+{q:"What is inflammation in the body?",opts:["A vital part of the immune system's response to injury and infection","Invasion and multiplication of microorganisms","A common bacterial skin infection","Alteration of the state of health"],ans:0,topic:"Inflammation"},
+{q:"What is chronic inflammation?",opts:["The development of disease that can last a long time","Invasion and multiplication of microorganisms","A common bacterial skin infection","Not contagious from person to person"],ans:0,topic:"Inflammation"},
+{q:"What is 'affection' in pathology?",opts:["Alteration of the state of health by signs and symptoms","Invasion and multiplication of microorganisms","A common bacterial skin infection","Part of the immune system's response to injury"],ans:0,topic:"General Pathology"},
+{q:"How is inflammation diagnosed?",opts:["On finding antibodies and culture from infected site","Physical exam, blood tests, and X-rays","On a physical exam, medical and immunization history","Physical examination, ultrasonography, and CT scan"],ans:1,topic:"Inflammation"},
+{q:"What is the main cause of inflammation in the body?",opts:["The herpes simplex virus (HSV)","A type of tissue death caused by insufficient blood supply","An injury or infection","The bacterium Staphylococcus aureus"],ans:2,topic:"Inflammation"},
+{q:"What causes skin inflammation?",opts:["An immune response dysfunction, allergic reaction, or infection","Tissue death from insufficient blood supply","The herpes simplex virus (HSV)","Staphylococcus aureus bacterium"],ans:0,topic:"Inflammation"},
+{q:"What are the cardinal signs of inflammation (Latin terms)?",opts:["Immune dysfunction, allergic reaction, or infection","Tissue death from insufficient blood supply","Calor, dolor, rubor, and tumor","Numbness, pain, coolness, and vomiting"],ans:2,topic:"Inflammation"},
+{q:"What is 'affection' — another definition?",opts:["A common bacterial skin infection","Invasion and multiplication of microorganisms","A 'disposition of body' often associated with a feeling","Part of the immune system's response to injury"],ans:2,topic:"General Pathology"},
+{q:"How are inflammatory diseases diagnosed?",opts:["Clinical examination and history","Physical exam and blood tests","Physical examination and ultrasonography","Medical and immunization history only"],ans:0,topic:"Inflammation"},
+{q:"What are examples of inflammatory conditions?",opts:["Allergy, asthma, autoimmune diseases","Pain, redness, swelling, heat","Pain, headache, fever, muscle spasms","Pain, redness, warm, and swelling"],ans:0,topic:"Inflammation"},
+{q:"What are the most common inflammatory diseases?",opts:["Asthma, tuberculosis, rheumatoid arthritis, sinusitis","Pneumonia, cancer, popliteal aneurysm","Headache, muscle spasms, heart disease","Swelling, ischaemia, lipomas"],ans:0,topic:"Inflammation"},
+{q:"What is a surgical site infection?",opts:["Infections occurring 30 days after surgery (or within 1 year if implant placed)","Manifestations and diagnosis of disease","Development of disease over a long time","A common bacterial skin infection"],ans:0,topic:"Infection"},
+{q:"What is an infection?",opts:["Invasion of body tissues and multiplication of microorganisms not normally present","Manifestations and diagnosis of disease","Development of disease over a long time","A common bacterial skin infection"],ans:0,topic:"Infection"},
+{q:"How does an infection occur in the body?",opts:["Bacteria enter the body and begin to multiply","Unhurriedly and begin to multiply","Bacteria enter the body quietly or calmly","Bacteria enter the body slowly and calmly"],ans:0,topic:"Infection"},
+{q:"What are the complications of infectious diseases?",opts:["Bone infection, meningitis","Diarrhea, pneumonia","Meningitis, pneumonia","Tissue death, blood infection"],ans:0,topic:"Infection"},
+{q:"What are the symptoms of bacterial infections?",opts:["Sneezing, pain, tenderness, and diarrhea","Sneezing, diarrhea, abscess with pus, fever","Fever, inflammation, pain, a feeling of illness","Coughing, sneezing, diarrhea, and fever"],ans:2,topic:"Infection"},
+{q:"What are the main causes of infection?",opts:["Parasites, bacillus diphthericus, spirochetes","Viruses, colibacillus, vibrion septic","Pneumococcus, fungi, bacillus diphthericus","Fungi, parasites, viruses, bacteria"],ans:3,topic:"Infection"},
+{q:"A few types of infections are linked to a long-term increased risk of cancer. Which ones?",opts:["Human papillomavirus, skin break, H. pylori","Contact with infected people, H. pylori, Hepatitis B","H. pylori, Human papillomavirus, and Hepatitis B","Human papillomavirus, contaminated surfaces, Hepatitis B"],ans:2,topic:"Infection"},
+{q:"What are the four main bacteria causing surgical infections?",opts:["S. aureus, Streptococcus haemolyticus, B. tetani, E. coli","E. coli, HSV-1, B. tetani, M. tuberculosis","Colibacillus, M. tuberculosis, S. aureus, HSV-2","Streptococcus haemolyticus, HSV-2, Pseudomonas, M. tuberculosis"],ans:0,topic:"Infection"},
+{q:"What is the primary habitat for many Bacillus species?",opts:["Humans and other large primates","Dust","Water","Herbivores"],ans:3,topic:"Microbiology"},
+{q:"How are Bacillus species differentiated from Clostridium species?",opts:["Bacillus are aerobic; Clostridium are anaerobic","Bacillus form endospores; Clostridium do not","Bacillus are Gram negative; Clostridium are Gram positive","Bacillus are catalase negative; Clostridium are catalase positive"],ans:0,topic:"Microbiology"},
+{q:"Infections by anaerobic germs include which organisms?",opts:["Bacillus tetani, Vibrion septic, Clostridium perfringens","Bacille de charbon, Colibacillus, Proteus pyocyanic","Streptococcus haemolyticus, S. aureus, bacillus typhicus","Bacillus of Koch, Gonococcus, bacillus diphthericus"],ans:0,topic:"Microbiology"},
+{q:"Infections by aerobic germs include which organisms?",opts:["Bacillus tetani, Vibrion septic, Clostridium perfringens","Vibrion septic, spirochetes, Actinomyces","Bacille de charbon, Colibacillus, Proteus pyocyanic","Gas gangrene bacillus, Candida albicans, Entamoeba histolytica"],ans:2,topic:"Microbiology"},
+{q:"What is antisepsis (antiseptie)?",opts:["To destroy the cause of bacteria","To develop the bacteria","A method to protect the body","To contact and develop virus"],ans:0,topic:"Asepsis"},
+{q:"What is asepsis (aseptie)?",opts:["A method to fight infection in surgery by destroying bacteria","An infectious disease that destroys bacteria","A method to prevent contact with bacteria during surgery","Infectious illness that destroys bacteria"],ans:2,topic:"Asepsis"},
+{q:"Malaria is caused by infection from which organism?",opts:["Parasites","Bacteria","Viruses","Fungi"],ans:0,topic:"Infection"},
+{q:"Many skin diseases are caused by infection from which organism?",opts:["Parasites","Bacteria","Viruses","Fungi"],ans:3,topic:"Infection"},
+
+// SESSION 2 (Q31–60)
+{q:"What are the symptoms of infections?",opts:["Pain and redness or inflammation of your skin","Inflammation, fever, vomiting, diarrhea, fatigue","Swelling, pain, heat, and redness","Swelling with fluctuation and loss of function"],ans:0,topic:"Infection"},
+{q:"A few types of infections have been linked to a long-term increased risk of what?",opts:["Destroy a blood vessel and cause serious bleeding","Swollen lymph nodes and septicemia","Respiratory failure and death","Pneumonia, cancer"],ans:3,topic:"Infection"},
+{q:"What is cellulitis?",opts:["Infections occurring 30 days after surgery","Manifestations and diagnosis of disease","Invasion and multiplication of microorganisms","A common bacterial skin infection"],ans:3,topic:"Cellulitis"},
+{q:"What commonly causes cellulitis (general cause)?",opts:["Infection of the hair follicle","Acute inflammation of soft tissues","Skin injuries such as cuts and insect bites","Bacterial infection and parasites"],ans:2,topic:"Cellulitis"},
+{q:"What are the symptoms of cellulitis?",opts:["Pain, redness/inflammation of skin, and skin sore","Swelling, pain, heat, and redness","Swelling with fluctuation and loss of function","Skin breakdown and color change to red or black"],ans:0,topic:"Cellulitis"},
+{q:"Which bacteria most commonly cause cellulitis?",opts:["Staphylococcus and Streptococcus bacteria","Bacteria and parasites","A localized skin collection of pus","Infection of the hair follicle"],ans:0,topic:"Cellulitis"},
+{q:"What are the complications of cellulitis?",opts:["Tissue death, blood infection","Diarrhea, pneumonia","Bone infection, meningitis","Meningitis, pneumonia"],ans:0,topic:"Cellulitis"},
+{q:"How do you prevent cellulitis from a skin break?",opts:["Do not clean it and do not apply antibiotic","Contact with infected people through kissing and sex","Clean it immediately and apply antibiotic","Contact with contaminated surfaces, food, and water"],ans:2,topic:"Cellulitis"},
+{q:"How is cellulitis diagnosed on physical exam?",opts:["Acute inflammation of soft tissues","Determine swelling, redness, and warmth of the affected area","Determine toxin in blood or culture from infected site","Signs and symptoms of muscle spasms, stiffness, and pain"],ans:1,topic:"Cellulitis"},
+{q:"Precautions for a patient at risk for cellulitis include:",opts:["Keeping skin moist and treating superficial skin infections promptly","Contact with infected people through kissing and sex","Not treating superficial infections while keeping skin moist","A skin break — do not clean and do not apply antibiotic"],ans:0,topic:"Cellulitis"},
+{q:"The symptoms of cellulitis include:",opts:["Fever, abscess","Nausea, vomiting, diarrhea, abdominal pain","A central area with abscess, pus formation, fever, warm skin, sweating","Fever, chest pain, shortness of breath"],ans:2,topic:"Cellulitis"},
+{q:"What is tetanus?",opts:["A common bacterial skin infection","Part of the immune system's response to injury","Development of disease over a long time","Invasion and multiplication of microorganisms"],ans:0,topic:"Tetanus"},
+{q:"How is tetanus diagnosed?",opts:["On finding antibodies and culture from infected site","Physical exam, blood tests, and X-rays","On a physical exam, medical and immunization history","Physical examination, ultrasonography, and CT scan"],ans:2,topic:"Tetanus"},
+{q:"Tetanus is characterized by:",opts:["Development of disease over a long time","Invasion and multiplication of microorganisms","A common bacterial skin infection","Not contagious from person to person"],ans:3,topic:"Tetanus"},
+{q:"What are the initial signs and symptoms of tetanus?",opts:["Sweating, headache, trouble swallowing","Swelling, pain, heat, and redness","Swelling with fluctuation and loss of function","Skin breakdown and color change"],ans:0,topic:"Tetanus"},
+{q:"What is the average incubation period of tetanus?",opts:["Typically 3 to 21 days","Typically 30 to 90 days","7 to 10 days","14 to 20 days"],ans:0,topic:"Tetanus"},
+{q:"In neonatal tetanus, symptoms usually appear after birth within:",opts:["4 to 14 days","14 to 24 days","31 to 34 days","34 to 40 days"],ans:0,topic:"Tetanus"},
+{q:"After tetanus bacteria enter through a wound, symptoms appear:",opts:["A few days to several weeks","A few months to several months","A few years to several years","Typically 30 to 40 days"],ans:0,topic:"Tetanus"},
+{q:"Advanced signs and symptoms of tetanus include:",opts:["Skin breakdown and color change to red or black","Diarrhea, fatigue, fever, vomiting","Swelling with fluctuation and loss of function","Fever, high blood pressure, fast heart rate, trouble swallowing"],ans:3,topic:"Tetanus"},
+{q:"The most common complication of tetanus is:",opts:["High probability of death","Secondary infections","Hypertension","It has a low fatality rate"],ans:0,topic:"Tetanus"},
+{q:"What causes tetanus?",opts:["Bacterium Clostridium tetani","Streptococcus and Escherichia coli","Clostridium perfringens","Clostridium difficile"],ans:0,topic:"Tetanus"},
+{q:"Complications of tetanus infection may include:",opts:["Empyema, bronchopleural fistula, destroy a blood vessel","Secondary infections, pulmonary embolism, and empyema","Broken bones, pulmonary embolism, and hypertension","Broken bones, pulmonary embolism, and lung artery blockage"],ans:2,topic:"Tetanus"},
+{q:"A symptom of tetanus affecting the jaw is:",opts:["Release or free movement of jaw muscles","A small blister with surrounding swelling","Spasm of the jaw muscles (trismus)","Easy swallowing"],ans:2,topic:"Tetanus"},
+{q:"Common signs and symptoms of tetanus include:",opts:["Skin breakdown and color change to red or black","Swelling with fluctuation and loss of function","Swelling, pain, heat, and redness","Painful body spasms lasting several minutes"],ans:3,topic:"Tetanus"},
+{q:"Another common sign of tetanus is:",opts:["Spasms and stiffness of abdominal muscles","Easy swallowing","Swelling, pain, heat, and redness","A small blister with surrounding swelling"],ans:0,topic:"Tetanus"},
+{q:"What is Herpetic Whitlow (Panaris)?",opts:["The death of body tissue","Small cuts or abrasions in the skin","A lesion or infection of the tip of the finger or thumb","Abnormal cell growth in the body"],ans:2,topic:"Panaris"},
+{q:"Herpetic Whitlow — another definition:",opts:["An infection of the skin that can occur around the nail","Abnormal cell growth in the body","The death of body tissue","Small cuts or abrasions in the skin"],ans:0,topic:"Panaris"},
+{q:"Symptoms of Herpetic Whitlow or panaris:",opts:["Lesions generally small and very painful to the touch","Pale skin that quickly turns gray","Germ under the skin","Lesions generally small and no pain to the touch"],ans:0,topic:"Panaris"},
+{q:"Panaris is diagnosed by:",opts:["Blisters that appear and fill with liquid or pus","Blood test, clinical, and physical examination","Severely damaged tissues ordering normal tests","Very deep wounds: a type of tissue death"],ans:1,topic:"Panaris"},
+{q:"Signs and symptoms of panaris appear as:",opts:["A small blister with surrounding swelling","Swelling and reddening appearing 2–10 days after infection","Swelling and reddening appearing 2–20 days","No pain in the area around a wound"],ans:1,topic:"Panaris"},
+
+// SESSION 3 (Q61–90)
+{q:"Detailed symptoms of panaris are:",opts:["Pain and redness/inflammation of skin and sore or rash","Swelling, pain, heat, and redness","Skin breakdown and color change to red or black","Swelling, reddening, and tenderness of the skin of infected finger"],ans:3,topic:"Panaris"},
+{q:"HSV-1 (Herpetic Whitlow) typically appears:",opts:["In the mouth, nose, lips, and around the face","Around the genitals (HSV-2)","Around the skin of the tip of the thumb","In the area around a wound"],ans:0,topic:"Panaris"},
+{q:"HSV-2 (Herpetic Whitlow) typically appears:",opts:["In the mouth, nose, lips, and around the face (HSV-1)","Infections typically involving the area around the genitals","A lesion at the tip of the finger or thumb","In the area around a wound and the skin of body"],ans:1,topic:"Panaris"},
+{q:"The differential diagnoses of herpetic whitlow are:",opts:["Cellulitis and paronychia","Necrotising fasciitis","Sebaceous cyst","Warm abscess"],ans:0,topic:"Panaris"},
+{q:"What is anthrax?",opts:["Development of disease over a long time","Invasion and multiplication of microorganisms","An infectious disease where the skin forms a small blister with surrounding swelling","A common bacterial skin infection"],ans:2,topic:"Anthrax"},
+{q:"Is anthrax contagious?",opts:["Spread by contact with bacterial spores and IS contagious","Spread by contact with bacterial spores but NOT contagious","An infectious disease and not life-threatening","Can occur in only one form"],ans:1,topic:"Anthrax"},
+{q:"Anthrax can occur in how many forms?",opts:["Two forms","Three forms","Four forms","Five forms"],ans:2,topic:"Anthrax"},
+{q:"Where can anthrax lesions typically occur on the skin?",opts:["Lesion on the neck skin with an ulcer and black eschar","Cannot be transmitted to humans without immunity","Cannot be transmitted when not in contact with infected animals","Anthrax lesions cannot be transmitted to humans"],ans:0,topic:"Anthrax"},
+{q:"How is anthrax diagnosed?",opts:["On finding antibodies, blood tests, and culture from infected site","Physical exam, blood tests, and X-rays","On a physical exam, medical and immunization history","Physical examination, ultrasonography, and CT scan"],ans:0,topic:"Anthrax"},
+{q:"Symptoms of injection-form anthrax are:",opts:["Fever, abscess at the site of drug injection","Nausea, vomiting, diarrhea, abdominal pain","Central area with abscess, pus, fever, warm skin, sweating","Fever, chest pain, shortness of breath"],ans:0,topic:"Anthrax"},
+{q:"Symptoms of intestinal-form anthrax are:",opts:["Fever, abscess at the site of drug injection","Nausea, vomiting, diarrhea, abdominal pain","Central area with abscess, pus, fever, warm skin, sweating","Fever, chest pain, shortness of breath"],ans:1,topic:"Anthrax"},
+{q:"Symptoms of inhalational anthrax are:",opts:["Fever, abscess at the site of drug injection","Nausea, vomiting, diarrhea, abdominal pain","Central area with abscess, pus, fever, warm skin, sweating","Fever, chest pain, shortness of breath"],ans:3,topic:"Anthrax"},
+{q:"How do endospores that cause cutaneous anthrax enter the body?",opts:["Through breathing","By consuming contaminated foods","Through small cuts or abrasions in the skin","Through sexual activity"],ans:2,topic:"Anthrax"},
+{q:"Anthrax is caused by which bacterium?",opts:["Bacterium Bacillus anthracis","Bacterium Clostridium tetani","Bacillus fusiformis","Clostridium perfringens"],ans:0,topic:"Anthrax"},
+{q:"Signs of anthrax include:",opts:["Small blister, swelling, painless ulcer","The bacterium tetani","Fever, abscess","Clostridium perfringens"],ans:0,topic:"Anthrax"},
+{q:"What is a warm/hot abscess?",opts:["Alteration of the state of health by signs and symptoms","Invasion and multiplication of microorganisms","A localized collection of pus","A common bacterial skin infection"],ans:2,topic:"Abscess"},
+{q:"What is another definition of a warm/hot abscess?",opts:["Alteration of the state of health by signs and symptoms","Invasion and multiplication of microorganisms","A common bacterial skin infection","A tender mass generally surrounded by a colored area from pink to deep red"],ans:3,topic:"Abscess"},
+{q:"What causes a hot abscess?",opts:["Bacillus diphthericus","Bacillus infection and parasites","Bacteria infection and parasites","Bacillus typhicus"],ans:2,topic:"Abscess"},
+{q:"Another cause of hot abscess is:",opts:["Bacterium Clostridium tetani","Inflammation with swelling at the infection site and nearby tissue death","Clostridium perfringens","Bacillus anthracis"],ans:1,topic:"Abscess"},
+{q:"Signs of an abscess — on palpation:",opts:["Swelling and becomes fluctuant when palpated if superficial","Pain, headache, fever, muscle spasms","Pain, redness, swelling, heat","Abdominal pain, vomiting, nausea, diarrhea"],ans:0,topic:"Abscess"},
+{q:"Signs of an abscess — fluctuation:",opts:["Abdominal pain, vomiting, nausea, diarrhea","Wave-like motion caused by movement of pus inside the abscess","Pain, headache, fever, muscle spasms","Pain, redness, swelling, heat"],ans:1,topic:"Abscess"},
+{q:"Signs of an abscess — systemic signs:",opts:["Pain, redness, swelling, heat","Abdominal pain, vomiting, nausea, diarrhea","Pain, headache, fever, muscle spasms","High temperature or fever, redness, swelling, and chills"],ans:3,topic:"Abscess"},
+{q:"How is an abscess diagnosed — on inspection?",opts:["On inspection: inflammation, heat, redness, and swelling","Physical examination, blood tests, and X-rays","Physical exam, medical and immunization history","Wave-like motion when palpated; abdominal pain, nausea"],ans:0,topic:"Abscess"},
+{q:"Symptoms of an abscess are:",opts:["Pain and redness/inflammation of your skin","Inflammation, fever, vomiting, diarrhea, fatigue","Swelling with fluctuation and loss of function","Swelling, pain, heat, and redness"],ans:3,topic:"Abscess"},
+{q:"How is a superficial (cutaneous/subcutaneous) abscess diagnosed?",opts:["Ultrasonography and CT scan","Physical examination","Physical exam, blood tests, and X-rays","Physical exam, medical and immunization history"],ans:1,topic:"Abscess"},
+{q:"What is the differential diagnosis of an abscess?",opts:["Cellulitis and paronychia","Cellulitis and necrotising fasciitis","Hidradenitis suppurativa","Phlegmon"],ans:1,topic:"Abscess"},
+{q:"What is a boil?",opts:["A deep folliculitis — infection of the hair follicle","Invasion and multiplication of microorganisms","An infectious disease with small blister and surrounding swelling","A common bacterial skin infection"],ans:0,topic:"Boils"},
+{q:"Signs of boils include:",opts:["Pain and redness/inflammation of skin","Bumpy, red, pus-filled lumps around a hair follicle","Pain, redness, swelling, heat","Pain, redness, warm, and swelling"],ans:1,topic:"Boils"},
+{q:"More signs of boils:",opts:["Warm, redness, very painful, and bumpy","Inflammation, fever, vomiting, diarrhea, fatigue","Pain and redness/inflammation of your skin","Swelling with fluctuation and loss of function"],ans:0,topic:"Boils"},
+{q:"What most commonly causes boils?",opts:["Bacillus spirochetes","The bacterium, usually pyogenic Staphylococcus aureus","Bacillus of Koch","Bacillus typhicus"],ans:1,topic:"Boils"},
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const SESSION_SIZE = 30;
+const NUM_SESSIONS = 3;
+let currentSession = 0;   // 0-indexed
+let currentQ = 0;         // index within session
+
+// answers[session][qInSession] = {selected: idx|null, correct: bool|null}
+let answers = Array.from({length: NUM_SESSIONS}, () =>
+  Array.from({length: SESSION_SIZE}, () => ({selected: null, correct: null}))
+);
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function sessionQuestions(s) {
+  return ALL_QUESTIONS.slice(s * SESSION_SIZE, (s + 1) * SESSION_SIZE);
+}
+function sessionAnswers(s) { return answers[s]; }
+
+function sessionScore(s) {
+  const ans = sessionAnswers(s);
+  let correct = 0, wrong = 0, skipped = 0;
+  ans.forEach(a => {
+    if (a.selected === null) skipped++;
+    else if (a.correct) correct++;
+    else wrong++;
+  });
+  return {correct, wrong, skipped};
+}
+
+function isSessionComplete(s) {
+  return sessionAnswers(s).every(a => a.selected !== null);
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render() {
+  const qs = sessionQuestions(currentSession);
+  const ans = sessionAnswers(currentSession);
+  const q = qs[currentQ];
+  const a = ans[currentQ];
+  const total = qs.length;
+  const answered = ans.filter(x => x.selected !== null).length;
+
+  // Session bar
+  document.getElementById('sessionLabel').textContent = `Session ${currentSession+1} of ${NUM_SESSIONS}`;
+  document.getElementById('prevSessBtn').disabled = currentSession === 0;
+  document.getElementById('nextSessBtn').disabled = currentSession === NUM_SESSIONS - 1;
+
+  // Progress
+  document.getElementById('progressText').textContent = `Question ${currentQ+1} of ${total}`;
+  const pct = Math.round((answered / total) * 100);
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  // Bubbles
+  const bw = document.getElementById('bubblesWrap');
+  bw.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    b.textContent = i + 1;
+    const ai = ans[i];
+    if (ai.selected !== null) {
+      b.classList.add(ai.correct ? 'correct' : 'wrong');
+    }
+    if (i === currentQ) b.classList.add('active');
+    b.onclick = (idx => () => { currentQ = idx; render(); })(i);
+    bw.appendChild(b);
+  }
+
+  // Card
+  document.getElementById('qMeta').textContent = `Q${currentSession * SESSION_SIZE + currentQ + 1} · ${q.topic}`;
+  document.getElementById('qText').textContent = q.q;
+
+  const ow = document.getElementById('optionsWrap');
+  ow.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, idx) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    if (a.selected !== null) div.classList.add('disabled');
+    if (a.selected !== null && idx === q.ans) div.classList.add('correct');
+    if (a.selected === idx && idx !== q.ans) div.classList.add('wrong');
+    div.innerHTML = `<div class="opt-letter">${letters[idx]}</div><span>${opt}</span>`;
+    if (a.selected === null) {
+      div.onclick = () => selectAnswer(idx);
+    }
+    ow.appendChild(div);
+  });
+
+  // Feedback
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.textContent = '';
+  if (a.selected !== null) {
+    if (a.correct) {
+      fb.className = 'feedback correct';
+      fb.textContent = '✓ Correct!';
+    } else {
+      fb.className = 'feedback wrong';
+      fb.textContent = `✗ Wrong. Correct answer: ${letters[q.ans]}. ${q.opts[q.ans]}`;
+    }
+  }
+
+  // Nav buttons
+  document.getElementById('prevBtn').disabled = currentQ === 0;
+  const nextBtn = document.getElementById('nextBtn');
+  if (currentQ === total - 1) {
+    nextBtn.textContent = 'Finish Session →';
+  } else {
+    nextBtn.textContent = 'Next →';
+  }
+  nextBtn.disabled = false;
+}
+
+function selectAnswer(idx) {
+  const qs = sessionQuestions(currentSession);
+  const q = qs[currentQ];
+  answers[currentSession][currentQ].selected = idx;
+  answers[currentSession][currentQ].correct = (idx === q.ans);
+  render();
+  // Auto-advance after 900ms if not last question
+  if (currentQ < SESSION_SIZE - 1) {
+    setTimeout(() => { currentQ++; render(); }, 900);
+  }
+}
+
+function navigate(dir) {
+  const total = SESSION_SIZE;
+  const next = currentQ + dir;
+  if (next >= 0 && next < total) {
+    currentQ = next;
+    render();
+  } else if (dir === 1 && next >= total) {
+    // Finish session
+    showScore();
+  }
+}
+
+function changeSession(dir) {
+  const ns = currentSession + dir;
+  if (ns < 0 || ns >= NUM_SESSIONS) return;
+  currentSession = ns;
+  currentQ = 0;
+  hideScore();
+  render();
+}
+
+// ─── SCORE SCREEN ─────────────────────────────────────────────────────────────
+function showScore() {
+  document.getElementById('quizCard').style.display = 'none';
+  document.querySelector('.nav-row').style.display = 'none';
+  document.querySelector('.progress-wrap').style.display = 'none';
+  document.getElementById('bubblesWrap').style.display = 'none';
+  document.getElementById('sessionLabel').parentElement.style.display = 'none';
+
+  const ss = document.getElementById('scoreScreen');
+  ss.classList.add('active');
+
+  const s = currentSession;
+  const {correct, wrong, skipped} = sessionScore(s);
+  const total = SESSION_SIZE;
+  const pct = Math.round((correct / total) * 100);
+
+  document.getElementById('scoreTitle').textContent = `Session ${s+1} Complete!`;
+  document.getElementById('scoreSubtitle').textContent = `${correct} of ${total} questions answered correctly`;
+  document.getElementById('scorePct').textContent = pct + '%';
+  document.getElementById('scorePct').style.color = pct >= 70 ? 'var(--green)' : pct >= 50 ? 'var(--yellow)' : 'var(--red)';
+  document.getElementById('statCorrect').textContent = correct;
+  document.getElementById('statWrong').textContent = wrong;
+  document.getElementById('statSkipped').textContent = skipped;
+
+  // Animate circle
+  const circumference = 439.82;
+  const offset = circumference - (pct / 100) * circumference;
+  const circle = document.getElementById('scoreCircle');
+  circle.style.stroke = pct >= 70 ? 'var(--green)' : pct >= 50 ? 'var(--yellow)' : 'var(--red)';
+  setTimeout(() => { circle.style.strokeDashoffset = offset; }, 100);
+
+  // All sessions summary
+  const rows = document.getElementById('allScoresRows');
+  rows.innerHTML = '';
+  for (let i = 0; i < NUM_SESSIONS; i++) {
+    const sc = sessionScore(i);
+    const spct = Math.round((sc.correct / SESSION_SIZE) * 100);
+    const hasData = answers[i].some(a => a.selected !== null);
+    const row = document.createElement('div');
+    row.className = 'score-row';
+    row.innerHTML = `
+      <span class="score-row-label">Session ${i+1}</span>
+      <span class="score-row-val" style="color:${!hasData ? 'var(--muted)' : spct>=70 ? 'var(--green)' : spct>=50 ? 'var(--yellow)' : 'var(--red)'}">
+        ${hasData ? sc.correct + '/' + SESSION_SIZE + ' (' + spct + '%)' : 'Not started'}
+      </span>`;
+    rows.appendChild(row);
+  }
+
+  // Next session button
+  const nsb = document.getElementById('nextSessScoreBtn');
+  if (s < NUM_SESSIONS - 1) {
+    nsb.textContent = `Next Session ${s+2} →`;
+    nsb.disabled = false;
+  } else {
+    nsb.textContent = 'All Done!';
+    nsb.disabled = true;
+  }
+}
+
+function hideScore() {
+  document.getElementById('quizCard').style.display = '';
+  document.querySelector('.nav-row').style.display = '';
+  document.querySelector('.progress-wrap').style.display = '';
+  document.getElementById('bubblesWrap').style.display = '';
+  document.getElementById('sessionLabel').parentElement.style.display = '';
+  document.getElementById('scoreScreen').classList.remove('active');
+}
+
+function restartSession() {
+  answers[currentSession] = Array.from({length: SESSION_SIZE}, () => ({selected: null, correct: null}));
+  currentQ = 0;
+  hideScore();
+  render();
+}
+
+function goNextSessionFromScore() {
+  if (currentSession < NUM_SESSIONS - 1) {
+    currentSession++;
+    currentQ = 0;
+    hideScore();
+    render();
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
